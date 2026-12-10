@@ -1,0 +1,49 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MENZO – Kamera-Vorschau 0.42</title><style>html,body{margin:0;width:100%;height:100%;background:#15231d;color:#e8dfc7;font:16px system-ui}iframe{display:block;width:100%;height:100dvh;border:0}#status{padding:24px}a{color:#e5c27e}</style></head><body><div id="status">MENZO wird geladen …</div><script>
+function patchGame(html){
+ const once=(from,to)=>{let i=html.indexOf(from);if(i<0||html.indexOf(from,i+from.length)>=0)throw Error("Patch source mismatch: "+from.slice(0,70));html=html.slice(0,i)+to+html.slice(i+from.length);};
+ once("<title>MENZO – Story-Demo 0.41</title>","<title>MENZO – Kamera-Vorschau 0.42</title>");
+ once("let camX=0,camY=0,zoom=0,camReady=false,lightMode='day';","const CAMERA_PITCH=.84;let proximityZoom=0;let camX=0,camY=0,zoom=0,camReady=false,lightMode='day';");
+ once("function renderGarden(w,h,dt){let targetZoom=Math.max(.56,Math.min(1.05,w/1260));if(ai)targetZoom*=1.13;if(h>w)targetZoom=Math.max(h/HH,.43,Math.min(.72,w/720))*(ai?1.13:1);let a=1-Math.exp(-dt*5);if(!camReady){zoom=targetZoom;camX=x-w/zoom/2;camY=y-h/zoom/2-140;camReady=true;}zoom+=(targetZoom-zoom)*a;let tx=x-w/zoom/2,ty=y-h/zoom/2-(ai?15:140);","function renderGarden(w,h,dt){let baseZoom=Math.max(w/WW,h/(HH*CAMERA_PITCH),h>w?Math.min(.72,w/720):Math.min(1.05,w/1260),.43);let near=0;for(const p of props){if(p.id<1||p.id>4)continue;let sw=p.solid?p.solid[0]:p.w*.65,sh=p.solid?p.solid[1]:p.w*.15;let d=Math.hypot(Math.max(0,Math.abs(x-p.x)-sw/2),Math.max(0,p.y-sh-y,y-p.y));let t=Math.max(0,Math.min(1,(240-d)/190));near=Math.max(near,t*t*(3-2*t));}proximityZoom=ai?0:near*.20;let targetZoom=baseZoom*(ai?1.13:1+proximityZoom);let a=1-Math.exp(-dt*4);if(!camReady){zoom=targetZoom;camX=x-w/zoom/2;camY=y-h/(zoom*CAMERA_PITCH)*(ai?.53:.57);camReady=true;}zoom+=(targetZoom-zoom)*a;let tx=x-w/zoom/2,ty=y-h/(zoom*CAMERA_PITCH)*(ai?.53:.57);");
+ once("HH-h/zoom),camY","HH-h/(zoom*CAMERA_PITCH)),camY");
+ once("ctx.scale(zoom,zoom);let cx=Math.round(camX*zoom*pixelRatio)/(zoom*pixelRatio),cy=Math.round(camY*zoom*pixelRatio)/(zoom*pixelRatio);","ctx.scale(zoom,zoom*CAMERA_PITCH);let cx=Math.round(camX*zoom*pixelRatio)/(zoom*pixelRatio),cy=Math.round(camY*zoom*CAMERA_PITCH*pixelRatio)/(zoom*CAMERA_PITCH*pixelRatio);");
+ once("camY+h/zoom>290","camY+h/(zoom*CAMERA_PITCH)>290");
+ once("p.y-p.w*gardenImages[p.id].height/gardenImages[p.id].width<camY+h/zoom+18","p.y-p.w*gardenImages[p.id].height/gardenImages[p.id].width/CAMERA_PITCH<camY+h/(zoom*CAMERA_PITCH)+18");
+ once("b=(o.y-27-camY)*zoom","b=(o.y-camY)*zoom*CAMERA_PITCH-27*zoom");
+ once("screenW/zoom,screenH/zoom);","screenW/zoom,screenH/(zoom*CAMERA_PITCH));");
+ once("function drawProp(p){","function originalDrawProp(p){");
+ once("function drawSprite(kind,d,f,xx,yy,enemySprite=false){","function originalDrawSprite(kind,d,f,xx,yy,enemySprite=false){");
+ once("function actor(n,xx,yy){","function originalActor(n,xx,yy){");
+ const css=`
+ main{width:100%;max-width:none;height:100%;height:100dvh;max-height:100%;background:#17251f;box-shadow:none}
+ .brand{display:none}.screen-frame{padding:0;border:0;box-shadow:none;background:none;min-height:0}.stage{border:0;border-radius:0;box-shadow:none}
+ .deck{position:absolute;inset:0;height:100%;width:100%;max-height:none;aspect-ratio:auto;background:none;pointer-events:none;z-index:4;isolation:auto;overflow:visible}
+ .joy{left:clamp(12px,4vw,36px);top:auto;bottom:calc(68px + env(safe-area-inset-bottom));width:clamp(104px,28vw,152px);pointer-events:auto;background:#18231e77;border:1px solid #d5c9a477}
+ .actions{inset:auto clamp(12px,4vw,36px) calc(68px + env(safe-area-inset-bottom)) auto;width:clamp(142px,40vw,216px);height:clamp(136px,37vw,202px);border:0;background:none;box-shadow:none;border-radius:0}
+ .actions::before{display:none}.actions button{font:600 clamp(10px,2.7vw,15px) system-ui;color:#eee8d7;box-shadow:0 2px 6px #0005;border:1px solid #b5b39a99;gap:3px}
+ .actions button[data-act=fight]{width:43%;left:55%;top:48%;background:#493c2ac9}.actions button[data-act=block]{width:36%;left:4%;top:53%;background:#233b33d9}.actions button[data-act=special]{width:38%;left:30%;top:5%;background:#38432bd9}
+ .nav{inset:auto 10px max(8px,env(safe-area-inset-bottom)) 10px;height:50px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid #a48e62;border-radius:8px;background:#141d18e8;pointer-events:auto}
+ .navbutton,.navbutton:nth-child(n){position:relative;inset:auto;height:100%;width:100%;border-radius:0;border:0;border-right:1px solid #a48e6244;color:#e8dfc7;font:600 clamp(9px,2.6vw,13px) system-ui;padding:2px;touch-action:manipulation}.navbutton:last-child{border:0}
+ .control-label{display:none}.controls{bottom:66px;z-index:12}.stage{isolation:auto;contain:none}.topbar{pointer-events:auto;cursor:pointer}
+ #interact,#extraAction{bottom:calc(clamp(136px,37vw,202px) + 82px + env(safe-area-inset-bottom))}.hint{bottom:calc(clamp(136px,37vw,202px) + 74px + env(safe-area-inset-bottom))}.hint:empty{display:none}
+ #storyDialog{bottom:65px;z-index:11}#infoPanel{z-index:15}.location{display:block}
+ @media(max-height:520px) and (orientation:landscape){.joy{width:95px;bottom:60px}.actions{width:144px;height:125px;bottom:60px}.nav{height:42px}.hint,#interact,#extraAction{bottom:190px}.location{top:68px}#objectiveBox{top:86px}.controls{bottom:60px}}
+ `;
+ once("</style></head>",css+"</style></head>");
+ once("<\/script></body></html>",`
+ function aroundFoot(xx,yy,draw){ctx.save();ctx.translate(xx,yy);ctx.scale(1,1/CAMERA_PITCH);ctx.translate(-xx,-yy);try{draw()}finally{ctx.restore()}}
+ function drawProp(p){if(p.floor||p.bridge)originalDrawProp(p);else aroundFoot(p.x,p.y,()=>originalDrawProp(p))}
+ function drawSprite(kind,d,f,xx,yy,enemySprite=false){aroundFoot(xx,yy,()=>originalDrawSprite(kind,d,f,xx,yy,enemySprite))}
+ function actor(n,xx,yy){aroundFoot(xx,yy,()=>originalActor(n,xx,yy))}
+ // Keep all existing combat handlers. Only captions and overlay placement change.
+ fightBtn.setAttribute('aria-label','Kampf');blockBtn.querySelector('span').textContent='Blocken';specialBtn.querySelector('span').textContent='Fähigkeit';specialBtn.setAttribute('aria-label','Fähigkeit');
+ const nav=document.querySelector('.nav'),weapon=document.createElement('button');weapon.className='navbutton';weapon.id='weaponMenu';weapon.textContent='Waffe';weapon.onclick=()=>showInfo('Waffe','<p>Fäuste · Die Waffenausrüstung ist in dieser Kamera-Vorschau noch nicht implementiert.</p>');
+ const mapControl=$('mapBtn');mapControl.hidden=true;document.querySelector('.topbar').onclick=()=>mapControl.click();
+ for(const [id,label] of [['quests','Quest'],['skills','Fähigkeiten'],['inventory','Tasche'],['menu','Einstellungen']]){$(id).textContent=label;$(id).setAttribute('aria-label',label)}
+ nav.append($('quests'),$('skills'),weapon,$('inventory'),$('menu'));
+ window.cameraPreviewState=()=>({pitch:CAMERA_PITCH,zoom,proximityZoom,camX,camY,x,y,zone});
+ <\/script></body></html>`);
+ html=html.replaceAll("menzo-story-040","menzo-camera-preview-042");
+ return html;
+}
+(async()=>{try{const res=await fetch("./MENZO-Demo-0_41.html");if(!res.ok)throw Error("HTTP "+res.status);const html=patchGame(await res.text());const frame=document.createElement("iframe");frame.title="MENZO Kamera-Vorschau";frame.srcdoc=html;document.body.replaceChildren(frame)}catch(e){document.getElementById("status").textContent="Vorschau konnte nicht geladen werden: "+e.message;const a=document.createElement("a");a.href="./MENZO-Demo-0_41.html";a.textContent="Bisherige Version öffnen";document.body.append(a)}})();
+</script></body></html>
